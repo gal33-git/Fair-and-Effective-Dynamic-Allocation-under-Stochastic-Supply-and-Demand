@@ -1,0 +1,66 @@
+{
+  "_description": "Configurations of randomly generated instances used in the experiments. All demand and supply distributions are truncated normal with lower bound 1 (>=1). Each PP supply distribution applies to every PP in that instance unless noted (e.g., D1, D2 have asymmetric per-PP supplies). The supply-to-demand ratio is E[Total Supply] / E[Total Demand], strictly less than 1.",
+  "instances": {
+    "Base": {
+      "num_DPs": 10,
+      "num_PPs": 2,
+      "initial_inventory": 70,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_per_PP": {"distribution": "TruncatedNormal", "mean": 70, "std": 10, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.42
+    },
+    "A": {
+      "num_DPs": 10,
+      "num_PPs": 9,
+      "initial_inventory": 21,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_per_PP": {"distribution": "TruncatedNormal", "mean": 21, "std": 3, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.42,
+      "_note": "Varied: number of PPs. Preserves total expected supply and supply CV ratio vs Base."
+    },
+    "B": {
+      "num_DPs": 10,
+      "num_PPs": 2,
+      "initial_inventory": 93,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_per_PP": {"distribution": "TruncatedNormal", "mean": 93, "std": 13, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.56,
+      "_note": "Varied: expected supply per PP (higher ratio). Same supply CV ratio as Base."
+    },
+    "C": {
+      "num_DPs": 10,
+      "num_PPs": 2,
+      "initial_inventory": 70,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_per_PP": {"distribution": "TruncatedNormal", "mean": 70, "std": 20, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.42,
+      "_note": "Varied: supply standard deviation per PP (higher variability)."
+    },
+    "D1": {
+      "num_DPs": 10,
+      "num_PPs": 2,
+      "initial_inventory": 70,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_PP1": {"position": "between DPs 2 and 3 (s3)", "distribution": "TruncatedNormal", "mean": 90, "std": 10, "lower_bound": 1},
+      "supply_PP2": {"position": "between DPs 5 and 6 (s6)", "distribution": "TruncatedNormal", "mean": 50, "std": 10, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.42,
+      "_note": "Heterogeneous supply: larger expected supply at first visited PP."
+    },
+    "D2": {
+      "num_DPs": 10,
+      "num_PPs": 2,
+      "initial_inventory": 70,
+      "vehicle_capacity": 100,
+      "demand": {"distribution": "TruncatedNormal", "mean": 50, "std": 12, "lower_bound": 1},
+      "supply_PP1": {"position": "between DPs 2 and 3 (s3)", "distribution": "TruncatedNormal", "mean": 50, "std": 10, "lower_bound": 1},
+      "supply_PP2": {"position": "between DPs 5 and 6 (s6)", "distribution": "TruncatedNormal", "mean": 90, "std": 10, "lower_bound": 1},
+      "supply_to_demand_ratio": 0.42,
+      "_note": "Heterogeneous supply: larger expected supply at second visited PP."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "_description": "Special-case instances with no intermediate pickup points (|P|=0). All supply comes from the initial inventory I0. Used in Appendix G of the paper. Empirical variants tilde-Ber1, tilde-Ber2, tilde-Ber3 reuse the Berlin demand distributions and I0=80 but exclude supplies. Random variants U1, U2, N1, N2 use the demand distributions below.",
+  "empirical": {
+    "tildeBer1": {"num_DPs": 9, "num_PPs": 0, "initial_inventory": 80, "demand_distributions_ref": "berlin_instances.json -> Ber1.demand_distributions"},
+    "tildeBer2": {"num_DPs": 11, "num_PPs": 0, "initial_inventory": 80, "demand_distributions_ref": "berlin_instances.json -> Ber2.demand_distributions"},
+    "tildeBer3": {"num_DPs": 11, "num_PPs": 0, "initial_inventory": 80, "demand_distributions_ref": "berlin_instances.json -> Ber3.demand_distributions"}
+  },
+  "random_main": {
+    "U1": {"num_DPs": 10, "initial_inventory": 80, "demand": {"distribution": "Uniform", "low": 9, "high": 15}},
+    "U2": {"num_DPs": 10, "initial_inventory": 80, "demand": {"distribution": "Uniform", "low": 1, "high": 23}},
+    "N1": {"num_DPs": 10, "initial_inventory": 80, "demand": {"distribution": "TruncatedNormal", "mean": 12, "std": 4, "lower_bound": 2}},
+    "N2": {"num_DPs": 10, "initial_inventory": 80, "demand": {"distribution": "TruncatedNormal", "mean": 15, "std": 8, "lower_bound": 2}}
+  },
+  "sensitivity_extended": {
+    "_note": "Appendix G.1: additional configurations across |D| in {5, 10, 15} and distributions including LogNormal, Weibull, TruncatedNormal, Uniform. All non-uniform distributions truncated at 2.",
+    "configurations": [
+      {"D": 10, "I0": 80, "distribution": "LogNormal(mu=4, sigma=0.5)"},
+      {"D": 10, "I0": 80, "distribution": "8 * Weibull(shape=1.5)"},
+      {"D": 10, "I0": 80, "distribution": "10 * Weibull(shape=1.5)"},
+      {"D": 5, "I0": 50, "distribution": "Uniform(9, 15)"},
+      {"D": 5, "I0": 50, "distribution": "Uniform(1, 23)"},
+      {"D": 5, "I0": 50, "distribution": "TruncatedNormal(12, 4)"},
+      {"D": 5, "I0": 50, "distribution": "TruncatedNormal(15, 8)"},
+      {"D": 15, "I0": 150, "distribution": "Uniform(9, 15)"},
+      {"D": 15, "I0": 150, "distribution": "Uniform(1, 23)"},
+      {"D": 15, "I0": 150, "distribution": "TruncatedNormal(12, 4)"},
+      {"D": 15, "I0": 150, "distribution": "TruncatedNormal(15, 8)"}
+    ]
+  }
+}
