@@ -72,6 +72,9 @@ I_total = 80.0
 C = 100.0
 NUM_SIMULATIONS = 10000
 ALPHA_GRID_SIZE = 50
+# Iterations of the (concave) 1-D maximization used at inference time to solve
+# the online policy step. Each iteration is one vectorized function evaluation.
+GOLDEN_ITERS = 25
 
 # ==============================================================================
 # DATA: BERLIN INSTANCES (With Precision Normalization)
@@ -156,6 +159,52 @@ def train_fast_dp(K_val, d_dist, s_dist):
 # ==============================================================================
 # 2. VECTORIZED SIMULATION ENGINE
 # ==============================================================================
+def golden_section_max(eval_func, lo, hi, n_iter=GOLDEN_ITERS):
+    """Vectorized golden-section search for the maximizer of a concave function.
+
+    Used at inference time in place of an alpha-grid sweep. Exploits Claim 3
+    (Q is concave in Y_k) to find the optimum in O(log(1/eps)) function
+    evaluations rather than O(grid size). Operates per-state on a batch.
+
+    Parameters
+    ----------
+    eval_func : callable
+        Maps an array of probe alphas (same shape as ``lo``) to an array of
+        objective values of the same shape.
+    lo, hi : np.ndarray
+        Per-state lower / upper bounds on alpha.
+
+    Returns
+    -------
+    best_alpha, best_value : np.ndarray
+    """
+    phi = (np.sqrt(5.0) - 1.0) / 2.0  # 0.618...
+    resphi = 1.0 - phi                # 0.382...
+
+    a = np.asarray(lo, dtype=float).copy()
+    b = np.asarray(hi, dtype=float).copy()
+    x1 = a + resphi * (b - a)
+    x2 = a + phi * (b - a)
+    f1 = eval_func(x1)
+    f2 = eval_func(x2)
+
+    for _ in range(n_iter):
+        mask_right = f1 < f2  # maximizer lies in [x1, b]
+        a_next = np.where(mask_right, x1, a)
+        b_next = np.where(mask_right, b, x2)
+        x1_next = np.where(mask_right, x2, a + resphi * (x2 - a))
+        x2_next = np.where(mask_right, x1 + phi * (b - x1), x1)
+        x_new = np.where(mask_right, x2_next, x1_next)
+        f_new = eval_func(x_new)
+        f1_next = np.where(mask_right, f2, f_new)
+        f2_next = np.where(mask_right, f_new, f1)
+        a, b, x1, x2, f1, f2 = a_next, b_next, x1_next, x2_next, f1_next, f2_next
+
+    best_alpha = np.where(f1 >= f2, x1, x2)
+    best_value = np.maximum(f1, f2)
+    return best_alpha, best_value
+
+
 def run_vectorized_sim(policy_type, policy_args, scenario_data, demands, supplies):
     """
     Now takes 'demands' and 'supplies' as inputs instead of generating them.
@@ -166,8 +215,6 @@ def run_vectorized_sim(policy_type, policy_args, scenario_data, demands, supplie
     I = np.full(num_sims, I_total)
     f_prev = np.ones(num_sims)
     res = {'alloc': np.zeros((num_sims, K_val)), 'fill': np.zeros((num_sims, K_val)), 'coll': np.zeros(num_sims)}
-
-    alphas_search = np.linspace(0.0, 1.0, ALPHA_GRID_SIZE)
 
     for k in range(K_val):
         d_k = demands[:, k]
@@ -187,22 +234,28 @@ def run_vectorized_sim(policy_type, policy_args, scenario_data, demands, supplie
 
         else: # RBF
             if k <= K_val - 2:
-                best_v, best_a = np.full(num_sims, -1.0), np.zeros(num_sims)
-                # Note: RBF still needs s_dist to calculate EXPECTATIONS, 
-                # but it uses the passed 'demands'/'supplies' for REALIZATION.
+                # Concavity of Q in Y_k (Claim 3) -> solve the inner max with a
+                # 1-D bracketed (golden-section) search instead of a grid sweep.
+                # The action variable is alpha in [0, ksi_k]; Claim 6 gives the
+                # ksi_k = f_prev cap.
                 s_v, s_p = s_dist.get(k+1, (np.array([0]), np.array([1.0])))
-                
-                for a in alphas_search:
-                    a_c = np.minimum(a, f_prev)
-                    al = np.minimum(I, a_c * d_k)
-                    fn = np.divide(al, d_k, out=np.ones(num_sims), where=d_k > 0)
+
+                def eval_q(alpha_arr):
+                    al = np.minimum(I, alpha_arr * d_k)
+                    fn = np.divide(al, d_k, out=np.ones_like(al), where=d_k > 0)
                     fn = np.minimum(f_prev, fn)
-                    
-                    # Bellman expectation step
-                    ev_total = sum(p * policy_args[k+1](np.column_stack((np.minimum(C, I - al + v), fn))) for v, p in zip(s_v, s_p))
-                    
-                    mask = ev_total > best_v
-                    best_v[mask], best_a[mask] = ev_total[mask], a_c[mask]
+                    return sum(
+                        p * policy_args[k + 1](
+                            np.column_stack((np.minimum(C, I - al + v), fn))
+                        )
+                        for v, p in zip(s_v, s_p)
+                    )
+
+                best_a, _ = golden_section_max(
+                    eval_q,
+                    np.zeros(num_sims),
+                    f_prev.copy(),
+                )
                 alloc = np.minimum(I, best_a * d_k)
             else:
                 alloc = np.minimum(I, f_prev * d_k)
