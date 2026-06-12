@@ -75,7 +75,3 @@ The Ber2 and Ber3 instances and the random instances (Base, A, B, C, D1, D2) are
 ## Citation
 
 If you use this code or data, please cite the paper. A BibTeX entry will be added here once the paper is published.
-
-## License
-
-This repository is released under the MIT License -- see `LICENSE`.
